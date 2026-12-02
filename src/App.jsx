@@ -1,5 +1,5 @@
 import { PeerIdentity, ValidatorEvidence } from './ValidatorEvidence'
-import { consensusId, parseRoster, rosterRows } from './validatorRoster.js'
+import { consensusId, meshReachable, parseRoster, rosterRows } from './validatorRoster.js'
 import names from './peerNames.json'
 import { monitoredPeer } from './monitoredPeer.js'
 import IncidentTimeline from './IncidentTimeline'
@@ -568,6 +568,8 @@ export default function App() {
     return [id, consensusId(matchingMesh?.peers.get(id)?.consensus_public_key)]
   }))
   const missing = [...expected].filter(id => !observed.has(id))
+  const relayed = meshReachable(matchingTopology?.data, nodeId)
+  const viaMesh = missing.filter(id => relayed.has(id)).length
   const [publicSample, setPublicSample] = useState(null)
   const [sampleError, setSampleError] = useState(false)
   const needsPublic = nodeId === monitoredPeer && (evidenceStale || visibleShards.some(shard => !matchingEvidence?.shards?.some(row => row.id === shardId(shard) && row.votes?.checked > 0)))
@@ -709,8 +711,8 @@ export default function App() {
                   </span>
                 </div>
                 {!peerError && expected.size > 0 && peers === peerList.length && <details>
-                  <summary>{expected.size - missing.length} of {expected.size} scheduled validator peers observed</summary>
-                  {missing.length ? <ul>{missing.map(id => <li key={id}>{names[id] ?? id} · absent from peer list</li>)}</ul>
+                  <summary>{expected.size - missing.length} of {expected.size} scheduled validator peers connected directly{viaMesh ? `, ${viaMesh} more through the mesh` : ''}</summary>
+                  {missing.length ? <ul>{missing.map(id => <li key={id}>{names[id] ?? id} · {relayed.has(id) ? 'reachable through mesh (one hop via another validator)' : matchingTopology ? 'not seen in peer list or crawl' : 'absent from peer list'}</li>)}</ul>
                     : <p>All scheduled validator peers appear in this sample.</p>}
                 </details>}
                 {peerError ? (

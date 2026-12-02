@@ -391,6 +391,9 @@ du -sh ~/hypersnap/.rocks/.snapshot-restore-shard-1   # restore progress`}</Code
           <CodeBlock>{`sudo systemctl stop hypersnap-watchdog
 sudo systemctl start hypersnap-watchdog   # once all shards are within 60s`}</CodeBlock>
 
+          <p className="glabel">Validators "reachable through mesh":</p>
+          <p className="gp">Not every validator has to connect to you directly. Gossip relays your votes through the validators you are meshed with, so one hop is fine. Busy validators can also hit Hypersnap's limit of 100 incoming connections and close new ones right away (ApplicationClosed, code 0). Restarting gives up the connections you already hold, so don't restart just for this.</p>
+
           <p className="glabel">Validators "absent from peer list" or connecting then closing:</p>
           <p className="gp">Some validators drop peers that are far behind on shards 1/2; that clears once you're synced. If the closes continue when you're synced, it's on their side. Ask them for their log line. After changing NAT or tunnel rules, clear stale connection tracking on both ends:</p>
           <CodeBlock>{`sudo conntrack -D -p udp --orig-port-src 3382; sudo conntrack -D -p udp --orig-port-dst 3382`}</CodeBlock>
