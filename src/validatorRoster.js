@@ -30,3 +30,19 @@ export function rosterRows(shards, schedule, localRows = []) {
     return { id, active: eligible.sort((a, b) => b.height - a.height)[0]?.active }
   })
 }
+
+// Validators that a crawled neighbour is connected to. A validator missing from
+// this node's own peer list still gets our votes one hop later through them.
+export function meshReachable(topology, localPeerId) {
+  const ids = new Set()
+  for (const node of topology?.nodes ?? []) {
+    if (!node?.self?.peer_id || node.self.peer_id === localPeerId) continue
+    for (const peer of node.peers ?? []) {
+      if (!peer?.peer_id || !peer.connected) continue
+      ids.add(peer.peer_id)
+      const id = consensusId(peer.consensus_public_key)
+      if (id) ids.add(id)
+    }
+  }
+  return ids
+}
