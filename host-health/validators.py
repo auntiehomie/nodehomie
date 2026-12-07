@@ -18,6 +18,7 @@ except ImportError:
 
 ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
 PROTO = Path(__file__).resolve().with_name("certificates.proto")
+SAMPLE_BLOCKS = 50
 snapshot = None
 
 
@@ -66,9 +67,9 @@ def certificates(shard, start, stop):
     output = subprocess.check_output([
         "docker", "run", "--rm", "--pull=never", "--network", "host",
         "-v", f"{PROTO}:/schema/check.proto:ro", "fullstorydev/grpcurl:v1.9.3",
-        "-plaintext", "-max-time", "8", "-import-path", "/schema", "-proto", "check.proto",
+        "-plaintext", "-max-time", "20", "-import-path", "/schema", "-proto", "check.proto",
         "-d", json.dumps(args), "127.0.0.1:3383", f"HubService/{method}"
-    ], text=True, timeout=12, stderr=subprocess.DEVNULL)
+    ], text=True, timeout=25, stderr=subprocess.DEVNULL)
     if shard:
         return json.loads(output).get("shardChunks", [])
     blocks = []
@@ -119,7 +120,7 @@ def collect(container):
         row = {"id": shard, "height": tip, "active": active_peers(schedule, shard, tip),
                "delay": item.get("blockDelay", item.get("block_delay")), "votes": None}
         if key and tip > 0:
-            start = max(1, tip - 5)
+            start = max(1, tip - SAMPLE_BLOCKS + 1)
             try:
                 row["votes"] = summarize(certificates(shard, start, tip + 1), shard, start, tip, key)
             except (ValueError, OSError, subprocess.SubprocessError):
