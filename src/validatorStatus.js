@@ -10,14 +10,25 @@ export function peerRole(id, meshPeer, shards = []) {
   return 'Role unknown'
 }
 
+// Healthy validators appear in nearly every certificate; well below this means
+// votes are valid but usually arrive after quorum (slow disk or network).
+export const LOW_INCLUSION = 0.8
+
+export function inclusionRate(votes) {
+  return votes?.checked > 0 ? votes.signed / votes.checked : null
+}
+
 export function votingStatus(shards = [], stale = false) {
   if (stale && shards.length) return 'Last sample is stale'
   const checked = shards.filter(row => row.votes?.checked > 0)
   const signed = checked.filter(row => row.votes.signed > 0)
+  const total = checked.reduce((sum, row) => sum + row.votes.checked, 0)
+  const included = checked.reduce((sum, row) => sum + row.votes.signed, 0)
+  const low = total >= 10 && included / total < LOW_INCLUSION
   if (signed.some(row => Number.isFinite(row.delay) && row.delay >= 0 && row.delay <= 30)) {
-    return 'Voting confirmed in recent commits'
+    return low ? 'Voting, but often missing from commits' : 'Voting confirmed in recent commits'
   }
-  if (signed.length) return 'Votes confirmed at sampled heights'
+  if (signed.length) return low ? 'Voting, but often missing from commits' : 'Votes confirmed at sampled heights'
   if (checked.length) return 'No signature in sampled commits'
   return 'Awaiting voting evidence'
 }

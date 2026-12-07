@@ -1,6 +1,6 @@
 import names from './peerNames.json'
 
-import { peerRole, votingStatus } from './validatorStatus.js'
+import { inclusionRate, peerRole, votingStatus } from './validatorStatus.js'
 
 export function PeerIdentity({ id, meshPeer, evidence }) {
   const name = meshPeer?.name || (Object.hasOwn(names, id) ? names[id] : null)
@@ -23,7 +23,7 @@ export function ValidatorEvidence({ self, evidence, stale, publicLookup, sampleE
       <p>{stale ? 'Stale sample' : evidence.source || 'Host helper'} · {new Date(evidence.checked_at * 1000).toLocaleString()}</p>
       {evidence.shards.map(row => <p key={row.id}>
         <strong>Shard {row.id}</strong> · {row.votes?.checked
-          ? `Signed ${row.votes.signed} of ${row.votes.checked} sampled commits`
+          ? `In ${row.votes.signed} of ${row.votes.checked} recent commits (${Math.round(inclusionRate(row.votes) * 100)}%)`
           : 'Certificate evidence unavailable'}
         {row.votes?.last != null && ` · latest signed height ${row.votes.last.toLocaleString()}`}
         {row.delay == null ? ' · tip age unknown' : ` · tip delay ${row.delay}s`}

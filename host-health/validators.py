@@ -31,6 +31,11 @@ def peer_id(key):
     return "1" + digits
 
 
+# Commit certificates only carry the quorum of votes that arrived before the
+# decision, so a small window can miss a validator whose votes arrive late.
+SAMPLE_BLOCKS = 50
+
+
 def signing_key(identity):
     configured = os.getenv("NODEHOMIE_VALIDATOR_PUBLIC_KEY", "").strip()
     if configured:
@@ -119,7 +124,7 @@ def collect(container):
         row = {"id": shard, "height": tip, "active": active_peers(schedule, shard, tip),
                "delay": item.get("blockDelay", item.get("block_delay")), "votes": None}
         if key and tip > 0:
-            start = max(1, tip - 5)
+            start = max(1, tip - (SAMPLE_BLOCKS - 1))
             try:
                 row["votes"] = summarize(certificates(shard, start, tip + 1), shard, start, tip, key)
             except (ValueError, OSError, subprocess.SubprocessError):
