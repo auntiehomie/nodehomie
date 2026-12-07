@@ -1,0 +1,226 @@
+diff --git a/src/cfg.rs b/src/cfg.rs
+index a45b6d8..07ec792 100644
+--- a/src/cfg.rs
++++ b/src/cfg.rs
+@@ -127,6 +127,8 @@ pub struct Config {
+     pub block_receiver: block_receiver::Config,
+     #[serde(default)]
+     pub api: api::ApiConfig,
++    #[serde(default)]
++    pub rocksdb: storage::db::RocksDbTuningConfig,
+ }
+ 
+ impl Default for Config {
+@@ -160,6 +162,7 @@ impl Default for Config {
+             replication: ReplicationConfig::default(),
+             block_receiver: block_receiver::Config::default(),
+             api: api::ApiConfig::default(),
++            rocksdb: storage::db::RocksDbTuningConfig::default(),
+         }
+     }
+ }
+diff --git a/src/main.rs b/src/main.rs
+index 5dd6cc5..aeae0f7 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -604,6 +604,9 @@ async fn run() -> Result<(), Box<dyn Error>> {
+         }
+     };
+ 
++    // Must run before any RocksDB instance is opened (including snapshot restore).
++    snapchain::storage::db::set_rocksdb_tuning(app_config.rocksdb.clone());
++
+     app_config
+         .consensus
+         .native_registration
+diff --git a/src/storage/db/rocksdb.rs b/src/storage/db/rocksdb.rs
+index 4336500..1193e9d 100644
+--- a/src/storage/db/rocksdb.rs
++++ b/src/storage/db/rocksdb.rs
+@@ -4,7 +4,8 @@ use rocksdb::{Options, Transaction, TransactionDB, DB};
+ use std::collections::HashMap;
+ use std::fs::{self};
+ use std::path::Path;
+-use std::sync::{Arc, RwLock, RwLockReadGuard};
++use serde::{Deserialize, Serialize};
++use std::sync::{Arc, OnceLock, RwLock, RwLockReadGuard};
+ use thiserror::Error;
+ use tokio::time::Duration;
+ use tracing::info;
+@@ -77,6 +78,61 @@ pub enum DBProvider {
+     ReadOnly(DB),
+ }
+ 
++/// Optional RocksDB tuning, set from the `rocksdb` config section
++/// (env: `SNAPCHAIN_ROCKSDB__<FIELD>`). Every field left unset keeps RocksDB's default,
++/// so a node without this section behaves exactly as before.
++#[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
++#[serde(default)]
++pub struct RocksDbTuningConfig {
++    /// Age in seconds after which an SST file is re-compacted (RocksDB `ttl`).
++    /// RocksDB defaults to 30 days for leveled compaction. 0 turns age-based rewrites off.
++    pub ttl_seconds: Option<u64>,
++    /// RocksDB `periodic_compaction_seconds`. 0 turns it off.
++    pub periodic_compaction_seconds: Option<u64>,
++    /// Cap on flush + compaction write bandwidth, in bytes per second, per database.
++    /// Unset or 0 means no limit (the RocksDB default).
++    pub compaction_rate_limit_bytes_per_sec: Option<i64>,
++    /// RocksDB `max_background_jobs` (flushes + compactions run at once).
++    pub max_background_jobs: Option<i32>,
++}
++
++static ROCKSDB_TUNING: OnceLock<RocksDbTuningConfig> = OnceLock::new();
++
++/// Set the process-wide RocksDB tuning. Call once at startup, before any database is opened.
++/// Later calls are ignored.
++pub fn set_rocksdb_tuning(tuning: RocksDbTuningConfig) {
++    if tuning != RocksDbTuningConfig::default() {
++        info!(?tuning, "RocksDB tuning overrides");
++    }
++    let _ = ROCKSDB_TUNING.set(tuning);
++}
++
++fn apply_rocksdb_tuning(opts: &mut Options) {
++    if let Some(tuning) = ROCKSDB_TUNING.get() {
++        apply_tuning_to_options(tuning, opts);
++    }
++}
++
++fn apply_tuning_to_options(tuning: &RocksDbTuningConfig, opts: &mut Options) {
++    if let Some(secs) = tuning.ttl_seconds {
++        opts.set_ttl(secs);
++    }
++    if let Some(secs) = tuning.periodic_compaction_seconds {
++        opts.set_periodic_compaction_seconds(secs);
++    }
++    if let Some(rate) = tuning.compaction_rate_limit_bytes_per_sec {
++        if rate > 0 {
++            // 100 ms refill period and fairness 10 are RocksDB's own defaults.
++            opts.set_ratelimiter(rate, 100_000, 10);
++        }
++    }
++    if let Some(jobs) = tuning.max_background_jobs {
++        if jobs > 0 {
++            opts.set_max_background_jobs(jobs);
++        }
++    }
++}
++
+ pub struct RocksDB {
+     inner: RwLock<Option<DBProvider>>,
+ 
+@@ -226,6 +282,7 @@ impl RocksDB {
+         opts.create_if_missing(true); // Creates a database if it does not exist
+         opts.set_compression_type(rocksdb::DBCompressionType::Lz4);
+         self.apply_block_cache_opts(&mut opts);
++        apply_rocksdb_tuning(&mut opts);
+ 
+         let mut tx_db_opts = rocksdb::TransactionDBOptions::default();
+         tx_db_opts.set_default_lock_timeout(5000); // 5 seconds
+@@ -1373,3 +1430,53 @@ mod tests {
+         db.destroy().unwrap();
+     }
+ }
++
++#[cfg(test)]
++mod tuning_tests {
++    use super::*;
++
++    fn options_file_text(dir: &std::path::Path) -> String {
++        let mut text = String::new();
++        for entry in fs::read_dir(dir).unwrap() {
++            let path = entry.unwrap().path();
++            let name = path.file_name().unwrap().to_string_lossy().to_string();
++            if name.starts_with("OPTIONS-") {
++                text = fs::read_to_string(&path).unwrap();
++            }
++        }
++        text
++    }
++
++    #[test]
++    fn test_tuning_reaches_rocksdb_options() {
++        let tmp = tempfile::tempdir().unwrap();
++        let tuning = RocksDbTuningConfig {
++            ttl_seconds: Some(0),
++            periodic_compaction_seconds: Some(0),
++            compaction_rate_limit_bytes_per_sec: Some(32 * 1024 * 1024),
++            max_background_jobs: Some(3),
++        };
++        let mut opts = Options::default();
++        opts.create_if_missing(true);
++        apply_tuning_to_options(&tuning, &mut opts);
++        let db = DB::open(&opts, tmp.path()).unwrap();
++        drop(db);
++        let text = options_file_text(tmp.path());
++        assert!(text.contains("\n  ttl=0\n"), "{}", text);
++        assert!(text.contains("periodic_compaction_seconds=0"), "{}", text);
++        assert!(text.contains("max_background_jobs=3"), "{}", text);
++    }
++
++    #[test]
++    fn test_default_tuning_keeps_rocksdb_defaults() {
++        let tmp = tempfile::tempdir().unwrap();
++        let mut opts = Options::default();
++        opts.create_if_missing(true);
++        apply_tuning_to_options(&RocksDbTuningConfig::default(), &mut opts);
++        let db = DB::open(&opts, tmp.path()).unwrap();
++        drop(db);
++        let text = options_file_text(tmp.path());
++        // RocksDB's leveled-compaction default: 30 days.
++        assert!(text.contains("ttl=2592000"), "{}", text);
++    }
++}
+diff --git a/src/tests/cfg_test.rs b/src/tests/cfg_test.rs
+index 7a80dd2..2949b62 100644
+--- a/src/tests/cfg_test.rs
++++ b/src/tests/cfg_test.rs
+@@ -234,6 +234,48 @@ mod tests {
+         });
+     }
+ 
++    #[test]
++    #[serial]
++    fn test_rocksdb_tuning_config() {
++        // Unset by default: RocksDB keeps its own defaults.
++        run_test(vec![], || {
++            let (_tmpdir, file_path) = write_config_file(r#"log_format = "text""#);
++            let args = vec![
++                "test_binary".to_string(),
++                "--config-path".to_string(),
++                file_path.to_string(),
++            ];
++            let config = load_and_merge_config(args).expect("Failed to load config");
++            assert_eq!(config.rocksdb, crate::storage::db::RocksDbTuningConfig::default());
++        });
++
++        // Env overrides, including 0 to turn TTL off.
++        run_test(
++            vec![
++                set("SNAPCHAIN_ROCKSDB__TTL_SECONDS", "0"),
++                set("SNAPCHAIN_ROCKSDB__PERIODIC_COMPACTION_SECONDS", "0"),
++                set("SNAPCHAIN_ROCKSDB__COMPACTION_RATE_LIMIT_BYTES_PER_SEC", "33554432"),
++                set("SNAPCHAIN_ROCKSDB__MAX_BACKGROUND_JOBS", "2"),
++            ],
++            || {
++                let (_tmpdir, file_path) = write_config_file(r#"log_format = "text""#);
++                let args = vec![
++                    "test_binary".to_string(),
++                    "--config-path".to_string(),
++                    file_path.to_string(),
++                ];
++                let config = load_and_merge_config(args).expect("Failed to load config");
++                assert_eq!(config.rocksdb.ttl_seconds, Some(0));
++                assert_eq!(config.rocksdb.periodic_compaction_seconds, Some(0));
++                assert_eq!(
++                    config.rocksdb.compaction_rate_limit_bytes_per_sec,
++                    Some(33554432)
++                );
++                assert_eq!(config.rocksdb.max_background_jobs, Some(2));
++            },
++        );
++    }
++
+     #[test]
+     #[serial]
+     fn test_check_config_flag() {
