@@ -23,7 +23,7 @@ export function ValidatorEvidence({ self, evidence, stale, publicLookup, sampleE
       <p>{stale ? 'Stale sample' : evidence.source || 'Host helper'} · {new Date(evidence.checked_at * 1000).toLocaleString()}</p>
       {evidence.shards.map(row => <p key={row.id}>
         <strong>Shard {row.id}</strong> · {row.votes?.checked
-          ? `Signed ${row.votes.signed} of ${row.votes.checked} sampled commits`
+          ? `In ${row.votes.signed} of ${row.votes.checked} recent commits (${Math.round(100 * row.votes.signed / row.votes.checked)}%)`
           : 'Certificate evidence unavailable'}
         {row.votes?.last != null && ` · latest signed height ${row.votes.last.toLocaleString()}`}
         {row.delay == null ? ' · tip age unknown' : ` · tip delay ${row.delay}s`}
