@@ -1,4 +1,4 @@
-import { useState, useEffect, createContext, useContext } from 'react'
+import { useState, createContext, useContext } from 'react'
 import './SetupGuide.css'
 
 const CHECKS_KEY = 'nodehomie_guide_checks'
