@@ -272,7 +272,7 @@ grep -A3 "volumes:" ~/snapchain/docker-compose.yml`}</CodeBlock>
           <CodeBlock>{`git clone https://github.com/auntiehomie/nodehomie.git ~/nodehomie
 sudo install -d -m 755 /opt/nodehomie-host-health
 docker pull fullstorydev/grpcurl:v1.9.3
-sudo install -m 644 ~/nodehomie/host-health/{server.py,incidents.py,validators.py,certificates.proto} /opt/nodehomie-host-health/
+sudo install -m 644 ~/nodehomie/host-health/{server.py,incidents.py,peers.py,validators.py,certificates.proto} /opt/nodehomie-host-health/
 sudo install -m 644 ~/nodehomie/host-health/nodehomie-host-health.service /etc/systemd/system/
 sudo tee /etc/default/nodehomie-host-health >/dev/null <<'EOF'
 NODEHOMIE_CONTAINER=hypersnap-hypersnap-1
@@ -305,10 +305,10 @@ curl -s http://127.0.0.1:3390/ | jq .`}</CodeBlock>
           <p className="gp">After deploying the updated NodeHomie, enter your existing Tailscale HTTPS node address. The monitor will show container state, CPU, memory, and free disk when the helper is reachable. Never enable Tailscale Funnel for this endpoint.</p>
           <p className="gp">Voting samples use local gRPC on port 3383 through the <code>fullstorydev/grpcurl</code> image pulled above. The helper reads the Ed25519 identity from local node info; set <code>NODEHOMIE_VALIDATOR_PUBLIC_KEY</code> only if you vote with a separate identity. Validator roles use the mounted <code>/app/validators.toml</code> and require Python 3.11+ (Ubuntu 24.04 ships 3.12) or <code>python3-tomli</code>.</p>
           <p className="glabel">Updating the helper:</p>
-          <p className="gp">New NodeHomie features often need a newer helper (the incident timeline, Cast index backfill, validator roles and voting samples, and node-mode log events all did). An older helper shows those cards as unavailable. After pulling an update, reinstall the helper files and the unit, then restart:</p>
+          <p className="gp">New NodeHomie features often need a newer helper (the incident timeline, Cast index backfill, validator roles and voting samples, node-mode log events, and per-peer activity all did). An older helper shows those cards as unavailable. After pulling an update, reinstall the helper files and the unit, then restart:</p>
           <CodeBlock>{`git -C ~/nodehomie pull --ff-only
 docker pull fullstorydev/grpcurl:v1.9.3
-sudo install -m 644 ~/nodehomie/host-health/{server.py,incidents.py,validators.py,certificates.proto} /opt/nodehomie-host-health/
+sudo install -m 644 ~/nodehomie/host-health/{server.py,incidents.py,peers.py,validators.py,certificates.proto} /opt/nodehomie-host-health/
 sudo install -m 644 ~/nodehomie/host-health/nodehomie-host-health.service /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl restart nodehomie-host-health`}</CodeBlock>

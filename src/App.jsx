@@ -3,6 +3,7 @@ import { consensusId, meshReachable, parseRoster, rosterRows } from './validator
 import names from './peerNames.json'
 import { monitoredPeer } from './monitoredPeer.js'
 import IncidentTimeline from './IncidentTimeline'
+import PeerActivity from './PeerActivity'
 import { MeshAddresses } from './MeshAddresses'
 import { buildAddressBook } from './meshAddresses.js'
 import { useState, useEffect, useCallback, useRef } from 'react'
@@ -746,6 +747,8 @@ export default function App() {
                   <p className="peer-empty">No connected peers are currently reported by the node.</p>
                 )}
               </section>
+
+              {hostHealth && <PeerActivity key={url} base={url.replace(/\/$/, '')} names={names} meshPeers={matchingMesh?.peers} expected={expected} />}
 
               <MeshAddresses book={addressBook} status={meshStatus} crawledAt={matchingTopology?.at} onCrawl={crawlMesh} crawling={crawling} hasCredentials={Boolean(meshAuth)} onSaveCredentials={saveMeshCredentials} />
 
