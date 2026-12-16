@@ -2,12 +2,14 @@
 """Read-only localhost health endpoint for NodeHomie."""
 import json
 import incidents
+import peers
 import validators
 import os
 import re
 import shutil
 import subprocess
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from urllib.parse import parse_qs, urlsplit
 
 HOST = "127.0.0.1"
 PORT = int(os.getenv("NODEHOMIE_HEALTH_PORT", "3390"))
@@ -105,10 +107,19 @@ def collect_health():
 
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
-        if self.path not in ("/", "/node-healthz"):
+        url = urlsplit(self.path)
+        if url.path not in ("/", "/node-healthz"):
             self.send_error(404)
             return
-        body = json.dumps(collect_health()).encode()
+        query = parse_qs(url.query)
+        if query.get("view") == ["peers"]:
+            try:
+                hours = int(query.get("hours", ["24"])[0])
+            except ValueError:
+                hours = 24
+            body = json.dumps({"peer_activity": peers.report(hours)}).encode()
+        else:
+            body = json.dumps(collect_health()).encode()
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
         self.send_header("Cache-Control", "no-store")
@@ -125,5 +136,6 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     incidents.start(CONTAINER)
+    peers.start(CONTAINER)
     validators.start(CONTAINER)
     HTTPServer((HOST, PORT), Handler).serve_forever()

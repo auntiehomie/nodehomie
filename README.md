@@ -13,6 +13,7 @@ A mobile-friendly Snapchain node monitor. Enter your node URL (e.g. your Tailsca
 - Mesh addresses: the address each peer and validator advertises (from a mesh crawl), named, with a "Who is this IP?" lookup
 - Collapsible shard 0 network-engine status with read-node-aware mempool reporting
 - Cast index backfill progress per shard and source (needs the host monitor)
+- Per-peer activity recorded on the node: joins, drops, time in the peer list, and closed, denied, limit or duplicate reasons from existing log lines, validators first (needs the host monitor)
 - Incident timeline recorded on the node, with redacted error text and a copyable report (needs the host monitor)
 - Validator roles, roster coverage, and sampled voting evidence from signed commit certificates
 - Color coded sync status (green/amber/red)
