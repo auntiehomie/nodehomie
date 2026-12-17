@@ -4,6 +4,7 @@ import { BrowserRouter, Routes, Route, NavLink } from 'react-router-dom'
 import App from './App.jsx'
 import SetupGuide from './SetupGuide.jsx'
 import About from './About.jsx'
+import Mesh from './Mesh.jsx'
 import './index.css'
 
 function NavBar() {
@@ -12,6 +13,10 @@ function NavBar() {
       <NavLink to="/" end className={({ isActive }) => isActive ? 'nav-tab nav-active' : 'nav-tab'}>
         <span className="nav-icon">◉</span>
         <span className="nav-label">Monitor</span>
+      </NavLink>
+      <NavLink to="/mesh" className={({ isActive }) => isActive ? 'nav-tab nav-active' : 'nav-tab'}>
+        <span className="nav-icon">⋈</span>
+        <span className="nav-label">Mesh</span>
       </NavLink>
       <NavLink to="/guide" className={({ isActive }) => isActive ? 'nav-tab nav-active' : 'nav-tab'}>
         <span className="nav-icon">☰</span>
@@ -30,6 +35,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<App />} />
+        <Route path="/mesh" element={<Mesh />} />
         <Route path="/guide" element={<SetupGuide />} />
         <Route path="/about" element={<About />} />
       </Routes>

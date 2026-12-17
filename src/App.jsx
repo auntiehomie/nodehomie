@@ -25,16 +25,16 @@ import {
 } from './health.js'
 import './App.css'
 
-const STORAGE_KEY = 'nodehomie_url'
+export const STORAGE_KEY = 'nodehomie_url'
 const STORAGE_HISTORY_PREFIX = 'nodehomie_storage_history:'
 const MESH_AUTH_KEY = 'nodehomie_mesh_auth'
 const CRAWL_INTERVAL_MS = 5 * 60 * 1000
 
-function readMeshAuth() {
+export function readMeshAuth() {
   try { return sessionStorage.getItem(MESH_AUTH_KEY) || '' } catch { return '' }
 }
 
-function meshHeaders(token) {
+export function meshHeaders(token) {
   return token ? { Authorization: 'Basic ' + token } : {}
 }
 
