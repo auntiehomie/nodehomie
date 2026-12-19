@@ -1,0 +1,6 @@
+# Puts the patched hypersnap binary into the image you already run.
+# Put the "hypersnap" binary next to this file, then:
+#   docker build -f Dockerfile.rocksfix -t hypersnap:rocksfix .
+ARG BASE=farcasterorg/hypersnap:nightly-latest
+FROM ${BASE}
+COPY hypersnap /app/hypersnap
