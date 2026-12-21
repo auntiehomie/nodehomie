@@ -1,0 +1,91 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index 5693740..cb7a653 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -7505,7 +7505,7 @@ dependencies = [
+ 
+ [[package]]
+ name = "snapchain"
+-version = "0.17.22"
++version = "0.17.23"
+ dependencies = [
+  "alloy-contract",
+  "alloy-dyn-abi",
+diff --git a/src/storage/store/account/event.rs b/src/storage/store/account/event.rs
+index 2f2d35d..0688e5c 100644
+--- a/src/storage/store/account/event.rs
++++ b/src/storage/store/account/event.rs
+@@ -35,6 +35,16 @@ impl HubEventIdGenerator {
+         self.current_seq = 0;
+     }
+ 
++    /// Start the sequence over when it is full. Only for handlers that do not
++    /// persist events (hyper shadow stores): their ids are never stored or read,
++    /// and nothing calls set_current_height on them, so without this the sequence
++    /// only grows and every merge fails once it passes SEQUENCE_BITS.
++    fn wrap_sequence_if_full(&mut self) {
++        if self.current_seq >= 2u64.pow(SEQUENCE_BITS) {
++            self.current_seq = 0;
++        }
++    }
++
+     fn generate_id(&mut self, event: &HubEvent) -> Result<u64, HubError> {
+         if self.current_height >= 2u64.pow(HEIGHT_BITS) {
+             return Err(HubError {
+@@ -127,6 +137,10 @@ impl StoreEventHandler {
+         // Acquire the lock so we don't generate multiple IDs. This also serves as the commit lock
+         let mut generator = self.generator.lock().unwrap();
+ 
++        if self.no_persist {
++            generator.wrap_sequence_if_full();
++        }
++
+         // Generate the event ID
+         let event_id = generator.generate_id(&raw_event)?;
+         raw_event.id = event_id;
+@@ -266,3 +280,45 @@ impl HubEventStorageExt for HubEvent {
+         Ok(total_pruned)
+     }
+ }
++
++#[cfg(test)]
++mod no_persist_sequence_tests {
++    use super::*;
++    use crate::proto::HubEventType;
++
++    fn merge_event() -> HubEvent {
++        HubEvent {
++            r#type: HubEventType::MergeMessage as i32,
++            ..Default::default()
++        }
++    }
++
++    // Hyper shadow stores use a no-persist handler that never gets
++    // set_current_height, so it must keep working past 2^SEQUENCE_BITS merges.
++    #[test]
++    fn no_persist_handler_keeps_working_past_sequence_limit() {
++        let handler = StoreEventHandler::new_no_persist();
++        let mut txn = RocksDbTransactionBatch::new();
++        for i in 0..(2u64.pow(SEQUENCE_BITS) * 2 + 10) {
++            let mut event = merge_event();
++            handler
++                .commit_transaction(&mut txn, &mut event)
++                .unwrap_or_else(|e| panic!("merge {} failed: {:?}", i, e));
++        }
++        assert_eq!(txn.len(), 0, "no-persist handler must not write events");
++    }
++
++    // The persisting handler keeps the per-block limit.
++    #[test]
++    fn persisting_handler_still_rejects_sequence_overflow() {
++        let handler = StoreEventHandler::new();
++        handler.set_current_height(5);
++        let mut txn = RocksDbTransactionBatch::new();
++        let mut last = Ok(0);
++        for _ in 0..2u64.pow(SEQUENCE_BITS) {
++            let mut event = merge_event();
++            last = handler.commit_transaction(&mut txn, &mut event);
++        }
++        assert!(last.is_err());
++    }
++}
