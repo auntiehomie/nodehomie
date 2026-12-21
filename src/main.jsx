@@ -5,6 +5,7 @@ import App from './App.jsx'
 import SetupGuide from './SetupGuide.jsx'
 import About from './About.jsx'
 import Mesh from './Mesh.jsx'
+import Uptime from './Uptime.jsx'
 import './index.css'
 
 function NavBar() {
@@ -17,6 +18,10 @@ function NavBar() {
       <NavLink to="/mesh" className={({ isActive }) => isActive ? 'nav-tab nav-active' : 'nav-tab'}>
         <span className="nav-icon">⋈</span>
         <span className="nav-label">Mesh</span>
+      </NavLink>
+      <NavLink to="/uptime" className={({ isActive }) => isActive ? 'nav-tab nav-active' : 'nav-tab'}>
+        <span className="nav-icon">▦</span>
+        <span className="nav-label">Uptime</span>
       </NavLink>
       <NavLink to="/guide" className={({ isActive }) => isActive ? 'nav-tab nav-active' : 'nav-tab'}>
         <span className="nav-icon">☰</span>
@@ -36,6 +41,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
       <Routes>
         <Route path="/" element={<App />} />
         <Route path="/mesh" element={<Mesh />} />
+        <Route path="/uptime" element={<Uptime />} />
         <Route path="/guide" element={<SetupGuide />} />
         <Route path="/about" element={<About />} />
       </Routes>
