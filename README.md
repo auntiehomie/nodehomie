@@ -16,6 +16,7 @@ A mobile-friendly Snapchain node monitor. Enter your node URL (e.g. your Tailsca
 - Per-peer activity recorded on the node: joins, drops, time in the peer list, and closed, denied, limit or duplicate reasons from existing log lines, validators first (needs the host monitor)
 - Incident timeline recorded on the node, with redacted error text and a copyable report (needs the host monitor)
 - Validator roles, roster coverage, and sampled voting evidence from signed commit certificates
+- Uptime tab: the Terminus status page's public node checks (7-day score, daily squares, live state) with an estimate of when your node gets back over the trusted line
 - Color coded sync status (green/amber/red)
 - Auto-refresh (15s, 30s, 1m, 5m)
 - Remembers your node URL between sessions
