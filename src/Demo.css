@@ -1,0 +1,66 @@
+.demo-banner {
+  background: var(--bg-card);
+  border: 1px solid var(--accent);
+  border-radius: 12px;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.5;
+  margin-bottom: 12px;
+  padding: 10px 14px;
+}
+
+.demo-switch {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: 1fr 1fr;
+  margin-bottom: 12px;
+}
+
+.demo-switch button {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 14px;
+  min-height: 44px;
+  padding: 10px;
+}
+
+.demo-switch button[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.demo-shards {
+  margin-bottom: 12px;
+}
+
+.demo-next,
+.setup-intro {
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.demo-next {
+  margin-top: 20px;
+}
+
+.demo-next h2 {
+  color: var(--text);
+  font-size: 16px;
+}
+
+.demo-next a:not(.demo-link),
+.setup-intro a {
+  color: var(--accent);
+}
+
+.demo-link {
+  color: #0f0f0f;
+  display: block;
+  margin: 12px 0;
+  text-align: center;
+  text-decoration: none;
+}

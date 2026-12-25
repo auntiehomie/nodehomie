@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import './About.css'
 
 function ExtLink({ href, children }) {
@@ -20,6 +21,7 @@ export default function About() {
         <p className="about-tagline">
           A mobile-friendly dashboard for monitoring your Hypersnap node — from anywhere, on any device.
         </p>
+        <p className="about-body"><Link to="/demo">Try it with a sample node</Link></p>
       </div>
 
       <div className="about-section">

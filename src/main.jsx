@@ -1,11 +1,13 @@
-import React from 'react'
+import React, { useEffect } from 'react'
 import ReactDOM from 'react-dom/client'
-import { BrowserRouter, Routes, Route, NavLink } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, NavLink, useLocation } from 'react-router-dom'
 import App from './App.jsx'
 import SetupGuide from './SetupGuide.jsx'
 import About from './About.jsx'
 import Mesh from './Mesh.jsx'
 import Uptime from './Uptime.jsx'
+import Demo from './Demo.jsx'
+import pages from './pages.json'
 import './index.css'
 
 function NavBar() {
@@ -35,11 +37,21 @@ function NavBar() {
   )
 }
 
+function PageTitle() {
+  const { pathname } = useLocation()
+  useEffect(() => {
+    document.title = (pages[pathname.replace(/\/+$/, '') || '/'] ?? pages['/']).title
+  }, [pathname])
+  return null
+}
+
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <BrowserRouter>
+      <PageTitle />
       <Routes>
         <Route path="/" element={<App />} />
+        <Route path="/demo" element={<Demo />} />
         <Route path="/mesh" element={<Mesh />} />
         <Route path="/uptime" element={<Uptime />} />
         <Route path="/guide" element={<SetupGuide />} />

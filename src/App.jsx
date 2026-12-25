@@ -7,6 +7,7 @@ import PeerActivity from './PeerActivity'
 import { MeshAddresses } from './MeshAddresses'
 import { buildAddressBook } from './meshAddresses.js'
 import { useState, useEffect, useCallback, useRef } from 'react'
+import { Link } from 'react-router-dom'
 import {
   EXPECTED_SHARDS,
   appendStorageSample,
@@ -24,6 +25,7 @@ import {
   summarizeShards,
 } from './health.js'
 import './App.css'
+import './Demo.css'
 
 export const STORAGE_KEY = 'nodehomie_url'
 const STORAGE_HISTORY_PREFIX = 'nodehomie_storage_history:'
@@ -79,7 +81,7 @@ function formatRunway(days) {
   return `~${(days / 30.4).toFixed(1)} months`
 }
 
-function ShardCard({ shard, speed, trend }) {
+export function ShardCard({ shard, speed, trend }) {
   const delay = shardDelaySeconds(shard)
   const height = shardHeight(shard)
   const id = shardId(shard)
@@ -144,7 +146,7 @@ function peerVersion(peer) {
   return peer.contact_info?.snapchain_version ?? peer.contactInfo?.snapchainVersion ?? ''
 }
 
-function StorageOutlook({ outlook, monitorConnected }) {
+export function StorageOutlook({ outlook, monitorConnected }) {
   if (!outlook) return null
   const lowRunway = Number.isFinite(outlook.daysRemaining) && outlook.daysRemaining < 30
   return (
@@ -170,7 +172,7 @@ function StorageOutlook({ outlook, monitorConnected }) {
   )
 }
 
-function UpgradeReadiness({ status, version }) {
+export function UpgradeReadiness({ status, version }) {
   const warning = status.urgency === 'soon' || status.urgency === 'overdue'
   return (
     <section className={`operator-card ${warning ? 'operator-warning' : ''}`} aria-labelledby="upgrade-title">
@@ -196,7 +198,7 @@ function UpgradeReadiness({ status, version }) {
   )
 }
 
-function EngineShard({ shard, speed, trend }) {
+export function EngineShard({ shard, speed, trend }) {
   if (!shard) return null
   const delay = shardDelaySeconds(shard)
   const height = shardHeight(shard)
@@ -218,7 +220,7 @@ function EngineShard({ shard, speed, trend }) {
   )
 }
 
-function HostHealth({ health }) {
+export function HostHealth({ health }) {
   if (!health) return (
     <section className="host-health host-unavailable">
       <div><h2>Machine health</h2><span className="health-note">Optional host monitor not connected</span></div>
@@ -604,8 +606,13 @@ export default function App() {
 
       {!url ? (
         <div className="setup-card">
-          <label className="input-label">Node URL</label>
+          <p className="setup-intro">
+            See your Hypersnap node's sync, peers, disk space and upgrades from your phone. Free, with no account.{' '}
+            <Link to="/demo">Try it with a sample node</Link>
+          </p>
+          <label className="input-label" htmlFor="node-url">Node URL</label>
           <input
+            id="node-url"
             type="text"
             className="url-input"
             placeholder="https://your-node.ts.net:3381"
@@ -614,6 +621,7 @@ export default function App() {
             onKeyDown={e => e.key === 'Enter' && connect()}
           />
           <button className="btn-connect" onClick={connect}>Connect</button>
+          <p className="setup-intro">Don't have a node yet? <Link to="/guide">Follow the setup guide</Link>.</p>
         </div>
       ) : (
         <>

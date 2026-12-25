@@ -3,13 +3,12 @@ import { projectRecovery, recentBadDays, windowPercent } from './terminusUptime.
 import './Uptime.css'
 
 const MINE_KEY = 'nodehomie_terminus_node'
-const DEFAULT_MINE = 'homiehouse'
 const AUTO_REFRESH_MS = 2 * 60 * 1000
 const SHOWN_DAYS = 30
 const DEFAULT_NEEDS = 98
 
 function savedMine() {
-  try { return localStorage.getItem(MINE_KEY) || DEFAULT_MINE } catch { return DEFAULT_MINE }
+  try { return localStorage.getItem(MINE_KEY) || '' } catch { return '' }
 }
 
 function dayLabel(date) {
@@ -154,7 +153,8 @@ export default function Uptime() {
       {state.status === 'unavailable' && <p className="up-note">The Terminus status page didn't answer. Try Refresh in a minute.</p>}
 
       {myNode && <MyCard node={myNode} needs={needs} checkedAt={state.data.checkedAt} />}
-      {state.data && !myNode && <p className="up-note">“{mine}” isn't listed on Terminus. Pick your node below.</p>}
+      {state.data && !mine && <p className="up-note">Run one of these nodes? Pick yours below to see its score up close.</p>}
+      {state.data && mine && !myNode && <p className="up-note">“{mine}” isn't listed on Terminus. Pick your node below.</p>}
 
       {nodes.length > 0 && <section className="up-card">
         <h2 className="up-title">Public nodes</h2>
@@ -171,8 +171,9 @@ export default function Uptime() {
         <p className="up-intro">Squares are UTC days, newest on the right. Tap one for its numbers.</p>
         <label className="up-pick">Your node
           <select value={mine} onChange={event => chooseMine(event.target.value)}>
+            {!mine && <option value="" disabled>Choose a node</option>}
             {nodes.map(node => <option key={node.name} value={node.name}>{node.name}</option>)}
-            {!myNode && <option value={mine}>{mine}</option>}
+            {mine && !myNode && <option value={mine}>{mine}</option>}
           </select>
         </label>
       </section>}

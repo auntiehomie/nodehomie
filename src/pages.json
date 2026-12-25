@@ -1,0 +1,26 @@
+{
+  "/": {
+    "title": "NodeHomie: Hypersnap node monitor for your phone",
+    "description": "Check your Hypersnap node from your phone. See shard sync, peers, storage runway and validator status without SSH or Grafana. Free, and it runs in your browser."
+  },
+  "/demo": {
+    "title": "NodeHomie demo: see a sample Hypersnap node",
+    "description": "Look around NodeHomie with sample data. See what a healthy Hypersnap node and one that is catching up look like, no node needed."
+  },
+  "/guide": {
+    "title": "How to set up a Hypersnap node | NodeHomie",
+    "description": "A step-by-step guide to running a Hypersnap node, from bare machine to synced node, with monitoring from your phone."
+  },
+  "/uptime": {
+    "title": "Hypersnap public node uptime | NodeHomie",
+    "description": "See how public Hypersnap nodes score on Terminus uptime checks, day by day, and when yours could reach the target."
+  },
+  "/mesh": {
+    "title": "Hypersnap validator mesh | NodeHomie",
+    "description": "See which Hypersnap validators your node can reach and how they connect to each other."
+  },
+  "/about": {
+    "title": "About NodeHomie",
+    "description": "NodeHomie is a free, open source Hypersnap node monitor built for phones."
+  }
+}
