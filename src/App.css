@@ -571,3 +571,21 @@
 .peer-activity-controls { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 8px; font-size: 12px; }
 .peer-activity .peer-row p { margin-top: 4px; font-size: 11px; color: var(--text-dim); }
 .peer-activity ol { margin: 6px 0 6px 18px; font-size: 11px; }
+
+.btn-share-status,
+.up-share {
+  align-self: flex-start;
+  margin-top: 6px;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text-muted);
+  font-size: 13px;
+  padding: 6px 14px;
+  cursor: pointer;
+}
+
+.btn-share-status:hover,
+.up-share:hover {
+  border-color: var(--accent);
+}
