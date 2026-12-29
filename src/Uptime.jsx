@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { projectRecovery, recentBadDays, windowPercent } from './terminusUptime.js'
+import { shareLink, uptimeShareText, uptimeShareUrl } from './share.js'
 import './Uptime.css'
 
 const MINE_KEY = 'nodehomie_terminus_node'
@@ -74,7 +76,21 @@ function NodeRow({ node, isMine, needs }) {
   )
 }
 
-function MyCard({ node, needs, checkedAt }) {
+function ShareScore({ node, pct, needs }) {
+  const [result, setResult] = useState(null)
+  async function share() {
+    const outcome = await shareLink({ text: uptimeShareText({ name: node.name, pct, needs }), url: uptimeShareUrl(node.name) })
+    setResult(outcome)
+    if (outcome === 'copied' || outcome === 'failed') setTimeout(() => setResult(null), 2500)
+  }
+  return (
+    <button type="button" className="up-share" onClick={share}>
+      {result === 'copied' ? 'Link copied' : result === 'failed' ? "Couldn't share" : 'Share this score'}
+    </button>
+  )
+}
+
+function MyCard({ node, needs, checkedAt, shared }) {
   const target = node.needs ?? needs
   const pct = node.pct ?? windowPercent(node.days)
   const recovery = projectRecovery(node.days, target, checkedAt ?? Date.now())
@@ -84,7 +100,7 @@ function MyCard({ node, needs, checkedAt }) {
       <div className="up-mine-head">
         <div>
           <h2>{node.name}</h2>
-          <p className="up-state">{node.label}</p>
+          <p className="up-state">{shared ? `Shared link · ${node.label}` : node.label}</p>
         </div>
         <div className="up-mine-score">
           <span className={`up-big ${scoreClass(pct, target)}`}>{pct == null ? '–' : `${Number(pct).toFixed(1)}%`}</span>
@@ -102,6 +118,7 @@ function MyCard({ node, needs, checkedAt }) {
         <h3>Days with problems (last 2 weeks)</h3>
         <ul>{bad.map(day => <li key={day.date}><span>{dayLabel(day.date)}</span><span className={scoreClass(day.pct, target)}>{day.pct}%</span></li>)}</ul>
       </div>}
+      <ShareScore node={node} pct={pct} needs={target} />
     </section>
   )
 }
@@ -110,6 +127,8 @@ export default function Uptime() {
   const [state, setState] = useState({ status: 'loading', data: null, at: null })
   const [loading, setLoading] = useState(false)
   const [mine, setMine] = useState(savedMine)
+  const [searchParams, setSearchParams] = useSearchParams()
+  const sharedName = searchParams.get('node')?.slice(0, 80) || ''
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -133,14 +152,18 @@ export default function Uptime() {
   }, [load])
 
   function chooseMine(name) {
+    if (sharedName) setSearchParams({}, { replace: true })
     setMine(name)
     try { localStorage.setItem(MINE_KEY, name) } catch { /* Choice lasts for this visit only. */ }
   }
 
   const nodes = state.data?.nodes ?? []
   const needs = Number(/([\d.]+)% of its checks/.exec(state.data?.intro ?? '')?.[1]) || DEFAULT_NEEDS
+  // A shared link (/uptime?node=name) shows that node up close without changing the visitor's own pick.
+  const sharedNode = sharedName ? nodes.find(node => node.name === sharedName) : undefined
   const myNode = nodes.find(node => node.name === mine)
-  const ordered = myNode ? [myNode, ...nodes.filter(node => node !== myNode)] : nodes
+  const focusNode = sharedNode ?? myNode
+  const ordered = focusNode ? [focusNode, ...nodes.filter(node => node !== focusNode)] : nodes
 
   return (
     <div className="app uptime-page">
@@ -152,7 +175,8 @@ export default function Uptime() {
       {state.status === 'loading' && !state.data && <p className="up-note">Loading Terminus checks…</p>}
       {state.status === 'unavailable' && <p className="up-note">The Terminus status page didn't answer. Try Refresh in a minute.</p>}
 
-      {myNode && <MyCard node={myNode} needs={needs} checkedAt={state.data.checkedAt} />}
+      {focusNode && <MyCard node={focusNode} needs={needs} checkedAt={state.data.checkedAt} shared={focusNode === sharedNode && sharedName !== mine} />}
+      {state.data && sharedName && !sharedNode && <p className="up-note">“{sharedName}” from the shared link isn't listed on Terminus right now.</p>}
       {state.data && !mine && <p className="up-note">Run one of these nodes? Pick yours below to see its score up close.</p>}
       {state.data && mine && !myNode && <p className="up-note">“{mine}” isn't listed on Terminus. Pick your node below.</p>}
 

@@ -8,6 +8,8 @@ import { MeshAddresses } from './MeshAddresses'
 import { buildAddressBook } from './meshAddresses.js'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { Link } from 'react-router-dom'
+import { nodeStatusShareText, shareLink } from './share.js'
+import { SITE_URL } from '../lib/pages.js'
 import {
   EXPECTED_SHARDS,
   appendStorageSample,
@@ -267,6 +269,21 @@ function CastIndexProgress({ progress }) {
         </p>
       )}
     </section>
+  )
+}
+
+/** Shares the health words above (never the node's address) with a link to NodeHomie. */
+function ShareStatusButton({ headline, shards, peers }) {
+  const [result, setResult] = useState(null)
+  async function share() {
+    const outcome = await shareLink({ text: nodeStatusShareText({ headline, shards, peers }), url: SITE_URL })
+    setResult(outcome)
+    if (outcome === 'copied' || outcome === 'failed') setTimeout(() => setResult(null), 2500)
+  }
+  return (
+    <button type="button" className="btn-share-status" onClick={share}>
+      {result === 'copied' ? 'Copied' : result === 'failed' ? "Couldn't share" : 'Share status'}
+    </button>
   )
 }
 
@@ -540,6 +557,7 @@ export default function App() {
   const visibleShards = shards.filter(s => EXPECTED_SHARDS.includes(shardId(s)))
   const engineShard = shards.find(s => shardId(s) === 0)
   const shardSummary = summarizeShards(shards, trends)
+  const healthHeadline = shardSummary.some(s => s.status === 'stalled' || s.status === 'missing') ? 'Needs attention' : shardSummary.every(s => s.status === 'synced') ? 'Healthy' : shardSummary.some(s => s.status === 'unknown') ? 'Telemetry incomplete' : 'Synchronizing'
   const infoPeerCount = data?.numPeers ?? data?.num_peers
   const peerDisplay = peers ?? infoPeerCount ?? (peerError ? 'Unavailable' : '—')
   const evidence = hostHealth?.validator_evidence
@@ -653,8 +671,9 @@ export default function App() {
           {data && (
             <>
               <section className="health-summary" aria-label="Node health summary">
-                <strong>{shardSummary.some(s => s.status === 'stalled' || s.status === 'missing') ? 'Needs attention' : shardSummary.every(s => s.status === 'synced') ? 'Healthy' : shardSummary.some(s => s.status === 'unknown') ? 'Telemetry incomplete' : 'Synchronizing'}</strong>
+                <strong>{healthHeadline}</strong>
                 <span>Shards 1 and 2: {shardSummary.map(s => `#${s.id} ${s.label}`).join(' · ')}</span>
+                <ShareStatusButton headline={healthHeadline} shards={shardSummary} peers={typeof peerDisplay === 'number' ? peerDisplay : undefined} />
               </section>
               <HostHealth health={hostHealth} />
               <StorageOutlook outlook={storageOutlook} monitorConnected={Boolean(hostHealth)} />
