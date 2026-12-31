@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client'
 import { BrowserRouter, Routes, Route, NavLink, useLocation } from 'react-router-dom'
 import App from './App.jsx'
 import SetupGuide from './SetupGuide.jsx'
+import Troubleshooting from './Troubleshooting.jsx'
 import About from './About.jsx'
 import Mesh from './Mesh.jsx'
 import Uptime from './Uptime.jsx'
@@ -55,6 +56,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
         <Route path="/mesh" element={<Mesh />} />
         <Route path="/uptime" element={<Uptime />} />
         <Route path="/guide" element={<SetupGuide />} />
+        <Route path="/troubleshooting" element={<Troubleshooting />} />
         <Route path="/about" element={<About />} />
       </Routes>
       <NavBar />

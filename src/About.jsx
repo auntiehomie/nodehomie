@@ -61,7 +61,7 @@ export default function About() {
           <li>Enter your <code>https://your-machine.ts.net</code> address and connect</li>
         </ol>
         <p className="about-tip">
-          See the Setup Guide tab for a full walkthrough from bare metal to synced node.
+          See the Setup Guide tab for a full walkthrough from bare metal to synced node. If a node is stuck or restarting, see <Link to="/troubleshooting">troubleshooting</Link>.
         </p>
       </div>
 

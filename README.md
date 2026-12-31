@@ -1,6 +1,8 @@
 # NodeHomie
 
-A mobile-friendly Snapchain node monitor. Enter your node URL (e.g. your Tailscale IP) and watch your shards sync in real time.
+**[Open NodeHomie](https://nodehomie.vercel.app)** · [See a sample node](https://nodehomie.vercel.app/demo) · [Setup guide](https://nodehomie.vercel.app/guide) · [Troubleshooting](https://nodehomie.vercel.app/troubleshooting)
+
+A free, mobile-friendly Hypersnap (Snapchain) node monitor. Enter your node URL (e.g. your Tailscale IP) and watch your shards sync in real time.
 
 ## Features
 
@@ -58,6 +60,16 @@ python3 -m unittest discover -s host-health   # host monitor
 ## Setup Guide
 
 The full node setup walkthrough lives in the app at `/guide` (source: `src/SetupGuide.jsx`). It covers installing Hypersnap, Tailscale HTTPS access, and the optional read-only host monitor in `host-health/`, including its settings and how to update it when a new NodeHomie release needs a newer helper.
+
+## Uptime badge
+
+If your node is listed on the [Terminus status page](https://status.onterminus.com/), show its score in a README or on a site:
+
+```md
+[![Hypersnap uptime](https://nodehomie.vercel.app/api/badge?node=YOUR-NODE)](https://nodehomie.vercel.app/uptime?node=YOUR-NODE)
+```
+
+Pick your node on the [Uptime page](https://nodehomie.vercel.app/uptime) and tap "Copy badge code" to get it filled in.
 
 ## Usage
 

@@ -659,7 +659,7 @@ export default function App() {
                   <strong>HTTPS → HTTP blocked by browser.</strong> Your node is HTTP but this page is HTTPS. Fix: use the node's <code>https://</code> address, or open the app over HTTP instead (e.g. save it as a local file or self-host without TLS).
                 </>
               ) : (
-                <>Could not reach node: {error}. Check URL and Tailscale.</>
+                <>Could not reach node: {error}. Check URL and Tailscale. <Link to="/troubleshooting">Node trouble? See fixes</Link></>
               )}
             </div>
           )}

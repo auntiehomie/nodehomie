@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { projectRecovery, recentBadDays, windowPercent } from './terminusUptime.js'
-import { shareLink, uptimeShareText, uptimeShareUrl } from './share.js'
+import { badgeImageUrl, badgeMarkdown, shareLink, uptimeShareText, uptimeShareUrl } from './share.js'
 import './Uptime.css'
 
 const MINE_KEY = 'nodehomie_terminus_node'
@@ -90,6 +90,29 @@ function ShareScore({ node, pct, needs }) {
   )
 }
 
+function Badge({ name }) {
+  const [result, setResult] = useState(null)
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(badgeMarkdown(name))
+      setResult('copied')
+    } catch {
+      setResult('failed')
+    }
+    setTimeout(() => setResult(null), 2500)
+  }
+  return (
+    <div className="up-badge">
+      <h3>Badge for your README or site</h3>
+      <img src={badgeImageUrl(name, '')} alt={`Hypersnap uptime badge for ${name}`} height="20" loading="lazy" />
+      <p>It updates by itself and links to this page.</p>
+      <button type="button" className="up-share" onClick={copy}>
+        {result === 'copied' ? 'Badge code copied' : result === 'failed' ? "Couldn't copy" : 'Copy badge code'}
+      </button>
+    </div>
+  )
+}
+
 function MyCard({ node, needs, checkedAt, shared }) {
   const target = node.needs ?? needs
   const pct = node.pct ?? windowPercent(node.days)
@@ -119,6 +142,7 @@ function MyCard({ node, needs, checkedAt, shared }) {
         <ul>{bad.map(day => <li key={day.date}><span>{dayLabel(day.date)}</span><span className={scoreClass(day.pct, target)}>{day.pct}%</span></li>)}</ul>
       </div>}
       <ShareScore node={node} pct={pct} needs={target} />
+      <Badge name={node.name} />
     </section>
   )
 }
