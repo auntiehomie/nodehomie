@@ -11,6 +11,7 @@ export const CAUSES = {
 
 const PROBE_LABELS = {
   node: 'node', funnel: 'Funnel', public: 'public', notif_node: 'notifications on node', notif_public: 'notifications public', direct: 'relay server',
+  vercel_public: 'public from Vercel', vercel_direct: 'relay server from Vercel',
 }
 
 export function causeText(cause) {
