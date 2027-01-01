@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Read-only localhost health endpoint for NodeHomie."""
 import json
+import apicheck
 import incidents
 import peers
 import validators
@@ -118,6 +119,12 @@ class Handler(BaseHTTPRequestHandler):
             except ValueError:
                 hours = 24
             body = json.dumps({"peer_activity": peers.report(hours)}).encode()
+        elif query.get("view") == ["api"]:
+            try:
+                days = int(query.get("days", ["7"])[0])
+            except ValueError:
+                days = 7
+            body = json.dumps({"api_checks": apicheck.report(days)}).encode()
         else:
             body = json.dumps(collect_health()).encode()
         self.send_response(200)

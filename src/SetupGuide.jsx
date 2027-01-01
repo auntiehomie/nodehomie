@@ -254,7 +254,7 @@ grep -A3 "volumes:" ~/snapchain/docker-compose.yml`}</CodeBlock>
           <CodeBlock>{`git clone https://github.com/auntiehomie/nodehomie.git ~/nodehomie
 sudo install -d -m 755 /opt/nodehomie-host-health
 docker pull fullstorydev/grpcurl:v1.9.3
-sudo install -m 644 ~/nodehomie/host-health/{server.py,incidents.py,peers.py,validators.py,certificates.proto} /opt/nodehomie-host-health/
+sudo install -m 644 ~/nodehomie/host-health/{server.py,apicheck.py,incidents.py,peers.py,validators.py,certificates.proto} /opt/nodehomie-host-health/
 sudo install -m 644 ~/nodehomie/host-health/nodehomie-host-health.service /etc/systemd/system/
 sudo tee /etc/default/nodehomie-host-health >/dev/null <<'EOF'
 NODEHOMIE_CONTAINER=hypersnap-hypersnap-1
@@ -277,11 +277,15 @@ curl -s http://127.0.0.1:3390/ | jq .`}</CodeBlock>
                 <tr><td><code>NODEHOMIE_DB_PATH</code></td><td><code>/home/homie/hypersnap/.rocks</code></td><td>Live database, for disk use and growth</td></tr>
                 <tr><td><code>NODEHOMIE_STAGING_PATH</code></td><td><code>/mnt/hypersnap-staging</code></td><td>Snapshot staging drive</td></tr>
                 <tr><td><code>NODEHOMIE_ALLOWED_ORIGIN</code></td><td>(none)</td><td>Your NodeHomie URL, allowed to read the helper</td></tr>
+                <tr><td><code>NODEHOMIE_APICHECK_DIR</code></td><td><code>/home/homie/hypersnap/apicheck-logs</code></td><td>Logs written by <code>apicheck.sh</code>, for the public API checks on the Uptime tab</td></tr>
                 <tr><td><code>NODEHOMIE_HEALTH_PORT</code></td><td><code>3390</code></td><td>Localhost port the helper listens on</td></tr>
                 <tr><td><code>NODEHOMIE_VALIDATOR_PUBLIC_KEY</code></td><td>(from node info)</td><td>Optional: 64-character hex key of a separate voting identity</td></tr>
               </tbody>
             </table>
           </div>
+          <p className="gp">Optional, for nodes with a public API address: this check tests the node, Tailscale Funnel, the public address, and notifications three times a minute, and the Uptime tab shows which part failed. First set <code>PUBLIC_URL</code> (and <code>FUNNEL_PORT</code> if yours isn't 8443) at the top of the script:</p>
+          <CodeBlock>{`cp ~/nodehomie/host-health/apicheck.sh ~/hypersnap/
+bash ~/hypersnap/apicheck.sh install`}</CodeBlock>
           <p className="gp">If you change <code>NODEHOMIE_HEALTH_PORT</code>, use the same port in the Tailscale Serve command below. Add the monitor to the node's existing Tailscale Serve configuration:</p>
           <CodeBlock>{`sudo tailscale serve --bg --set-path=/node-healthz http://127.0.0.1:3390`}</CodeBlock>
           <p className="gp">After deploying the updated NodeHomie, enter your existing Tailscale HTTPS node address. The monitor will show container state, CPU, memory, and free disk when the helper is reachable. Never enable Tailscale Funnel for this endpoint.</p>
@@ -290,7 +294,7 @@ curl -s http://127.0.0.1:3390/ | jq .`}</CodeBlock>
           <p className="gp">New NodeHomie features often need a newer helper (the incident timeline, Cast index backfill, validator roles and voting samples, node-mode log events, and per-peer activity all did). An older helper shows those cards as unavailable. After pulling an update, reinstall the helper files and the unit, then restart:</p>
           <CodeBlock>{`git -C ~/nodehomie pull --ff-only
 docker pull fullstorydev/grpcurl:v1.9.3
-sudo install -m 644 ~/nodehomie/host-health/{server.py,incidents.py,peers.py,validators.py,certificates.proto} /opt/nodehomie-host-health/
+sudo install -m 644 ~/nodehomie/host-health/{server.py,apicheck.py,incidents.py,peers.py,validators.py,certificates.proto} /opt/nodehomie-host-health/
 sudo install -m 644 ~/nodehomie/host-health/nodehomie-host-health.service /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl restart nodehomie-host-health`}</CodeBlock>

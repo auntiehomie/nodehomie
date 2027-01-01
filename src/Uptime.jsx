@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { projectRecovery, recentBadDays, windowPercent } from './terminusUptime.js'
 import { badgeImageUrl, badgeMarkdown, shareLink, uptimeShareText, uptimeShareUrl } from './share.js'
+import ApiChecks from './ApiChecks.jsx'
 import './Uptime.css'
 
 const MINE_KEY = 'nodehomie_terminus_node'
@@ -203,6 +204,8 @@ export default function Uptime() {
       {state.data && sharedName && !sharedNode && <p className="up-note">“{sharedName}” from the shared link isn't listed on Terminus right now.</p>}
       {state.data && !mine && <p className="up-note">Run one of these nodes? Pick yours below to see its score up close.</p>}
       {state.data && mine && !myNode && <p className="up-note">“{mine}” isn't listed on Terminus. Pick your node below.</p>}
+
+      <ApiChecks />
 
       {nodes.length > 0 && <section className="up-card">
         <h2 className="up-title">Public nodes</h2>
