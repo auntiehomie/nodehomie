@@ -62,6 +62,8 @@ class ScriptTests(unittest.TestCase):
             def do_GET(self):
                 self.send_response(502 if failing(self.path) else 200)
                 self.end_headers()
+                if self.path == "/vercel":
+                    self.wfile.write(b"vercel_public=502/0/0.5/-/- vercel_direct=200/0/0.1/-/-\n")
 
             def log_message(self, *_args):
                 pass
@@ -74,7 +76,7 @@ class ScriptTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as logs:
             env = {**os.environ, "LOG_DIR": logs, "LOCAL_URL": f"{base}/node/v1/info", "DOH_URL": "",
                    "FUNNEL_URL": f"{base}/funnel/v1/info", "PUBLIC_URL": f"{base}/public/v1/info",
-                   "NET_URL": base, "DIRECT_URL": f"{base}/direct/v1/info", "no_proxy": "127.0.0.1", "NO_PROXY": "127.0.0.1"}
+                   "NET_URL": base, "VERCEL_CHECK_URL": f"{base}/vercel", "DIRECT_URL": f"{base}/direct/v1/info", "no_proxy": "127.0.0.1", "NO_PROXY": "127.0.0.1"}
             line = subprocess.run(["bash", SCRIPT, "once"], env=env, check=True, capture_output=True,
                                   text=True, timeout=30).stdout
         return apicheck.parse_line(line, "2027-01-01")
@@ -96,6 +98,8 @@ class ScriptTests(unittest.TestCase):
         _, verdict, fields = self.sample(lambda path: path.startswith("/direct"))
         self.assertEqual(verdict, "OK")
         self.assertEqual(apicheck.describe(fields["direct"]), "502")
+        self.assertEqual(apicheck.describe(fields["vercel_public"]), "502")
+        self.assertEqual(apicheck.describe(fields["vercel_direct"]), "200")
 
 
 if __name__ == "__main__":

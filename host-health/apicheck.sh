@@ -15,6 +15,10 @@ PUBLIC_URL=${PUBLIC_URL:-https://rpc.homiehouse.xyz/v1/info}
 # The same API through the relay server instead of Funnel, recorded for comparison
 # only: it never changes the verdict. Empty turns it off.
 DIRECT_URL=${DIRECT_URL-http://45.55.104.71:3381/v1/info}
+# Asks NodeHomie's Vercel function to test both routes from Vercel's side, once a
+# minute, because home checks can miss failures there. Recorded for comparison
+# only. Empty turns it off.
+VERCEL_CHECK_URL=${VERCEL_CHECK_URL-https://nodehomie.vercel.app/api/path-check}
 # Any account with activity works. Empty turns the notifications checks off.
 NOTIF_FID=${NOTIF_FID-3}
 NOTIF_PATH="/v2/farcaster/notifications?fid=$NOTIF_FID&limit=25"
@@ -43,8 +47,8 @@ probe() {
 
 ok() { [[ $1 == 200/0/* ]]; }
 
-sample() {
-  local tmp funnel=$FUNNEL_URL name l f p nl=- np=- d=- net=- verdict
+sample() {  # sample [vercel]: also ask for the Vercel-side test
+  local tmp funnel=$FUNNEL_URL name l f p nl=- np=- d=- v= net=- verdict
   if [[ -z $funnel ]]; then
     name=$(timeout 5 tailscale status --json 2>/dev/null |
       python3 -c 'import json,sys; print(json.load(sys.stdin)["Self"]["DNSName"].rstrip("."))' 2>/dev/null)
@@ -62,6 +66,7 @@ sample() {
   fi
   probe "$PUBLIC_URL" >"$tmp/p" &
   [[ -n $DIRECT_URL ]] && probe "$DIRECT_URL" >"$tmp/d" &
+  [[ ${1:-} == vercel && -n $VERCEL_CHECK_URL ]] && curl -s -m 15 "$VERCEL_CHECK_URL" >"$tmp/v" 2>/dev/null &
   if [[ -n $NOTIF_FID ]]; then
     probe "${LOCAL_URL%/v1/info}$NOTIF_PATH" >"$tmp/nl" &
     probe "${PUBLIC_URL%/v1/info}$NOTIF_PATH" >"$tmp/np" &
@@ -70,6 +75,8 @@ sample() {
   l=$(<"$tmp/l"); f=$(<"$tmp/f"); p=$(<"$tmp/p")
   [[ -n $NOTIF_FID ]] && { nl=$(<"$tmp/nl"); np=$(<"$tmp/np"); }
   [[ -n $DIRECT_URL ]] && d=$(<"$tmp/d")
+  # Only a well-formed answer goes into the log.
+  [[ -s $tmp/v ]] && v=$(grep -oEm1 '^vercel_public=[0-9]{3}/[0-9]+/[0-9.]+/-/- vercel_direct=[0-9]{3}/[0-9]+/[0-9.]+/-/-$' "$tmp/v")
   rm -r "$tmp"
 
   if ok "$l" && ok "$f" && ok "$p"; then
@@ -89,7 +96,7 @@ sample() {
     else verdict=PUBLIC
     fi
   fi
-  echo "$(date -u -d "@$start" '+%m-%d %H:%M:%S') UTC ($(date -d "@$start" '+%H:%M:%S %Z')) $verdict node=$l funnel=$f public=$p internet=$net notif_node=$nl notif_public=$np direct=$d" |
+  echo "$(date -u -d "@$start" '+%m-%d %H:%M:%S') UTC ($(date -d "@$start" '+%H:%M:%S %Z')) $verdict node=$l funnel=$f public=$p internet=$net notif_node=$nl notif_public=$np direct=$d${v:+ $v}" |
     tee -a "$LOG_DIR/$(date -u -d "@$start" +%F).log"
 }
 
@@ -99,7 +106,7 @@ run() {
   # Three samples a minute, because the blips can be shorter than a minute.
   local i
   for i in 1 2 3; do
-    sample >/dev/null 9>&-
+    if [[ $i == 1 ]]; then sample vercel; else sample; fi >/dev/null 9>&-
     [[ $i -lt 3 ]] && sleep $((20 - $(date +%s) % 20)) 9>&-
   done
   find "$LOG_DIR" -maxdepth 1 -name '20??-??-??.log' -mtime +"$KEEP_DAYS" -delete
@@ -127,7 +134,7 @@ case ${1:-} in
     ;;
   remove) without_me | crontab - && echo "Removed from cron. Logs are still in $LOG_DIR" ;;
   run) run ;;
-  once) sample ;;
+  once) sample vercel ;;
   show) show ;;
   *) echo "Usage: bash $0 install|show|once|remove"; exit 1 ;;
 esac
