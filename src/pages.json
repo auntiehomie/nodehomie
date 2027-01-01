@@ -11,6 +11,10 @@
     "title": "How to set up a Hypersnap node | NodeHomie",
     "description": "A step-by-step guide to running a Hypersnap node, from bare machine to synced node, with monitoring from your phone."
   },
+  "/troubleshooting": {
+    "title": "Hypersnap node not syncing? Fixes | NodeHomie",
+    "description": "Fixes for a Hypersnap node with a stuck shard, constant restarts, \"Too many open files\", \"Shard ID 0 is reserved\", a full disk or missing validators."
+  },
   "/uptime": {
     "title": "Hypersnap public node uptime | NodeHomie",
     "description": "See how public Hypersnap nodes score on Terminus uptime checks, day by day, and when yours could reach the target."

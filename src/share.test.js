@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { nodeStatusShareText, shareLink, uptimeShareText, uptimeShareUrl } from './share.js'
+import { badgeMarkdown, nodeStatusShareText, shareLink, uptimeShareText, uptimeShareUrl } from './share.js'
 
 test('node status text carries health words only, never an address', () => {
   const text = nodeStatusShareText({
@@ -17,6 +17,10 @@ test('uptime links name the node and text states the public score', () => {
   assert.equal(uptimeShareUrl('home homie', 'https://nodehomie.vercel.app'), 'https://nodehomie.vercel.app/uptime?node=home%20homie')
   assert.equal(uptimeShareText({ name: 'homiehouse', pct: 99.25, needs: 98 }), 'homiehouse on Hypersnap: 99.3% of Terminus uptime checks passed over the last 7 days (target 98%).')
   assert.match(uptimeShareText({ name: 'x', pct: null, needs: 98 }), /no score yet/)
+})
+
+test('badge Markdown survives spaces and brackets in a node name', () => {
+  assert.equal(badgeMarkdown('my (new) node', 'https://x.test'), '[![Hypersnap uptime](https://x.test/api/badge?node=my%20%28new%29%20node)](https://x.test/uptime?node=my%20%28new%29%20node)')
 })
 
 test('shares where it can, respects a cancel, and falls back to copying', async () => {

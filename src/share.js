@@ -20,6 +20,17 @@ export function uptimeShareText({ name, pct, needs }) {
   return `${name} on Hypersnap: ${score} of Terminus uptime checks passed over the last 7 days (target ${needs}%).`
 }
 
+export function badgeImageUrl(name, origin = SITE_URL) {
+  return `${origin}/api/badge?node=${encodeURIComponent(name)}`
+}
+
+/** Markdown for a README or profile: the live badge, linked to the node's uptime. */
+export function badgeMarkdown(name, origin = SITE_URL) {
+  // encodeURIComponent leaves ( and ) alone, and ) would end the Markdown link.
+  const safe = url => url.replace(/\(/g, '%28').replace(/\)/g, '%29')
+  return `[![Hypersnap uptime](${safe(badgeImageUrl(name, origin))})](${safe(uptimeShareUrl(name, origin))})`
+}
+
 /** Opens the share sheet where there is one, otherwise copies. */
 export async function shareLink({ text, url }, nav = globalThis.navigator) {
   const payload = url ? { text, url } : { text }

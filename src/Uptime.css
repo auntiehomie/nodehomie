@@ -101,6 +101,11 @@
 
 .uptime-page .last-updated a { color: var(--text-muted); }
 
+.up-badge { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); }
+.up-badge h3 { font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+.up-badge img { display: block; height: 20px; }
+.up-badge p { font-size: 13px; color: var(--text-muted); margin: 8px 0; }
+
 .api-table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 4px 0 12px; }
 .api-table th { text-align: left; font-weight: 500; color: var(--text-muted); font-size: 12px; }
 .api-table th, .api-table td { padding: 5px 6px 5px 0; border-bottom: 1px solid var(--border); vertical-align: top; }
