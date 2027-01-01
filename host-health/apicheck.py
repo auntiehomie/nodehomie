@@ -13,7 +13,7 @@ MAX_EVENTS = 60
 # Samples are 20 s apart, or up to about 45 s when several probes time out.
 SAME_EVENT_SECONDS = 75
 LINE = re.compile(r"^\d\d-\d\d (\d\d:\d\d:\d\d) UTC \([^)]*\) ([A-Z_]+) (.*)$")
-PROBES = ("node", "funnel", "public", "notif_node", "notif_public")
+PROBES = ("node", "funnel", "public", "notif_node", "notif_public", "direct")
 
 
 def parse_line(line, day):

@@ -10,7 +10,7 @@ export const CAUSES = {
 }
 
 const PROBE_LABELS = {
-  node: 'node', funnel: 'Funnel', public: 'public', notif_node: 'notifications on node', notif_public: 'notifications public',
+  node: 'node', funnel: 'Funnel', public: 'public', notif_node: 'notifications on node', notif_public: 'notifications public', direct: 'relay server',
 }
 
 export function causeText(cause) {

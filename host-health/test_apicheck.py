@@ -74,7 +74,7 @@ class ScriptTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as logs:
             env = {**os.environ, "LOG_DIR": logs, "LOCAL_URL": f"{base}/node/v1/info", "DOH_URL": "",
                    "FUNNEL_URL": f"{base}/funnel/v1/info", "PUBLIC_URL": f"{base}/public/v1/info",
-                   "NET_URL": base, "no_proxy": "127.0.0.1", "NO_PROXY": "127.0.0.1"}
+                   "NET_URL": base, "DIRECT_URL": f"{base}/direct/v1/info", "no_proxy": "127.0.0.1", "NO_PROXY": "127.0.0.1"}
             line = subprocess.run(["bash", SCRIPT, "once"], env=env, check=True, capture_output=True,
                                   text=True, timeout=30).stdout
         return apicheck.parse_line(line, "2027-01-01")
@@ -91,6 +91,11 @@ class ScriptTests(unittest.TestCase):
         for verdict, failing in cases.items():
             with self.subTest(verdict):
                 self.assertEqual(self.sample(failing)[1], verdict)
+
+    def test_relay_server_is_recorded_without_changing_the_verdict(self):
+        _, verdict, fields = self.sample(lambda path: path.startswith("/direct"))
+        self.assertEqual(verdict, "OK")
+        self.assertEqual(apicheck.describe(fields["direct"]), "502")
 
 
 if __name__ == "__main__":
